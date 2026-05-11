@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>나의 행동 성향 검사 (DISC)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; background: #f5f4f0; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .wrap { max-width: 600px; margin: 0 auto; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header h1 { font-size: 22px; font-weight: 600; margin-bottom: 0.5rem; }
+  .header p { font-size: 14px; color: #666; line-height: 1.7; }
+  .progress-bar { height: 3px; background: #ddd; border-radius: 2px; margin-bottom: 0.4rem; }
+  .progress-fill { height: 3px; background: #1a1a1a; border-radius: 2px; transition: width 0.4s ease; }
+  .progress-label { font-size: 12px; color: #999; text-align: right; margin-bottom: 1.25rem; }
+  .question-card { background: #fff; border: 1px solid #e8e6e0; border-radius: 16px; padding: 1.5rem; margin-bottom: 0.75rem; }
+  .question-num { font-size: 12px; color: #aaa; margin-bottom: 0.6rem; }
+  .question-text { font-size: 16px; font-weight: 600; line-height: 1.6; margin-bottom: 1.25rem; }
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option-btn { background: #f5f4f0; border: 1.5px solid transparent; border-radius: 10px; padding: 0.875rem 1.125rem; font-size: 14px; color: #1a1a1a; cursor: pointer; text-align: left; line-height: 1.5; transition: all 0.15s; width: 100%; font-family: inherit; }
+  .option-btn:hover { background: #eee; }
+  .option-btn.selected { background: #fff; border-color: #1a1a1a; font-weight: 600; }
+  .shake { animation: shake 0.4s; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-6px)} 75%{transform:translateX(6px)} }
+  .warn { font-size: 13px; color: #E24B4A; text-align: center; margin-top: 0.75rem; min-height: 20px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 8px; }
+  .prev-btn { border: 1px solid #ccc; background: transparent; border-radius: 10px; padding: 0.7rem 1.25rem; font-size: 14px; cursor: pointer; color: #555; transition: all 0.15s; font-family: inherit; }
+  .prev-btn:hover { background: #eee; }
+  .prev-btn:disabled { opacity: 0.3; cursor: default; }
+  .next-btn { background: #1a1a1a; color: #fff; border: none; border-radius: 10px; padding: 0.7rem 1.5rem; font-size: 14px; cursor: pointer; transition: all 0.15s; font-family: inherit; font-weight: 600; }
+  .next-btn:hover { background: #333; }
+
+  .result { display: none; }
+  .result-header { text-align: center; margin-bottom: 2rem; }
+  .disc-badge { width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 700; margin: 0 auto 1rem; }
+  .result-title { font-size: 22px; font-weight: 700; margin-bottom: 0.4rem; }
+  .result-sub { font-size: 14px; }
+  .score-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 1.5rem; }
+  .score-card { background: #fff; border: 1px solid #e8e6e0; border-radius: 12px; padding: 0.75rem; text-align: center; }
+  .score-letter { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+  .score-bar-wrap { height: 5px; background: #eee; border-radius: 3px; margin-bottom: 6px; }
+  .score-bar { height: 5px; border-radius: 3px; }
+  .score-num { font-size: 12px; color: #888; }
+  .section-card { background: #fff; border: 1px solid #e8e6e0; border-radius: 16px; padding: 1.25rem; margin-bottom: 0.75rem; }
+  .section-title { font-size: 11px; font-weight: 600; color: #999; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .section-content { font-size: 15px; color: #1a1a1a; line-height: 1.75; }
+  .tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.75rem; }
+  .tag { font-size: 12px; padding: 4px 10px; border-radius: 20px; background: #f5f4f0; color: #666; border: 1px solid #e0dedd; }
+  .retry-btn { width: 100%; margin-top: 1rem; border: 1px solid #ccc; background: transparent; border-radius: 10px; padding: 0.75rem; font-size: 14px; cursor: pointer; color: #555; font-family: inherit; transition: all 0.15s; }
+  .retry-btn:hover { background: #eee; }
+
+  @media (max-width: 480px) {
+    body { padding: 1rem 0.75rem; }
+    .header h1 { font-size: 20px; }
+    .question-text { font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div id="quiz-section">
+    <div class="header">
+      <h1>나의 행동 성향 검사</h1>
+      <p>각 문항에서 나에게 가장 잘 맞는 답변을 선택해주세요.<br>정답은 없으며 평소의 자연스러운 모습을 골라주세요.</p>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+    <div class="progress-label" id="progress-label">1 / 20</div>
+    <div id="question-area"></div>
+    <div class="warn" id="warn-msg"></div>
+    <div class="nav">
+      <button class="prev-btn" id="prev-btn" onclick="prevQ()" disabled>이전</button>
+      <button class="next-btn" id="next-btn" onclick="nextQ()">다음</button>
+    </div>
+  </div>
+
+  <div class="result" id="result-section">
+    <div class="result-header">
+      <div class="disc-badge" id="res-badge"></div>
+      <div class="result-title" id="res-title"></div>
+      <div class="result-sub" id="res-sub"></div>
+    </div>
+    <div class="score-grid" id="score-grid"></div>
+    <div id="res-content"></div>
+    <button class="retry-btn" onclick="restart()">다시 검사하기</button>
+  </div>
+</div>
+
+<script>
+const questions = [
+  { text: "새로운 프로젝트를 시작할 때 나는...", opts: [
+    { label: "D", text: "바로 행동으로 옮긴다" },
+    { label: "I", text: "팀원들과 신나게 아이디어를 나눈다" },
+    { label: "S", text: "충분히 계획을 세운 뒤 시작한다" },
+    { label: "C", text: "자료를 꼼꼼히 조사하고 분석한다" }
+  ]},
+  { text: "갈등 상황에서 나는 보통...", opts: [
+    { label: "D", text: "직접적으로 문제를 짚고 해결한다" },
+    { label: "I", text: "분위기를 가볍게 만들며 중재한다" },
+    { label: "S", text: "모두의 감정을 배려하며 조율한다" },
+    { label: "C", text: "사실과 근거를 바탕으로 논리적으로 풀어간다" }
+  ]},
+  { text: "내가 중요하게 여기는 가치는...", opts: [
+    { label: "D", text: "목표 달성과 결과" },
+    { label: "I", text: "관계와 즐거움" },
+    { label: "S", text: "안정과 신뢰" },
+    { label: "C", text: "정확성과 완성도" }
+  ]},
+  { text: "다른 사람들은 나를 어떻게 볼 것 같나요?", opts: [
+    { label: "D", text: "강하고 결단력 있다" },
+    { label: "I", text: "활발하고 사교적이다" },
+    { label: "S", text: "따뜻하고 믿음직하다" },
+    { label: "C", text: "꼼꼼하고 논리적이다" }
+  ]},
+  { text: "일을 할 때 나는...", opts: [
+    { label: "D", text: "빠르게 결정하고 추진한다" },
+    { label: "I", text: "사람들과 함께 협력하며 진행한다" },
+    { label: "S", text: "일관성 있게 꾸준히 한다" },
+    { label: "C", text: "실수 없이 정확하게 처리한다" }
+  ]},
+  { text: "자유 시간이 생기면 나는...", opts: [
+    { label: "D", text: "도전적인 새로운 활동을 찾는다" },
+    { label: "I", text: "친구들과 어울리거나 새로운 사람을 만난다" },
+    { label: "S", text: "조용히 쉬거나 가까운 사람과 시간을 보낸다" },
+    { label: "C", text: "관심 있는 주제를 혼자 깊이 파고든다" }
+  ]},
+  { text: "결정을 내릴 때 나는...", opts: [
+    { label: "D", text: "직감과 판단으로 빠르게 결정한다" },
+    { label: "I", text: "주변 사람들의 의견과 분위기를 살핀다" },
+    { label: "S", text: "기존에 검증된 방식을 따른다" },
+    { label: "C", text: "충분한 정보를 수집한 뒤 신중하게 결정한다" }
+  ]},
+  { text: "내가 스트레스를 받을 때는...", opts: [
+    { label: "D", text: "통제하지 못하는 상황일 때" },
+    { label: "I", text: "혼자 고립되거나 무시당할 때" },
+    { label: "S", text: "갑작스럽게 변화가 생길 때" },
+    { label: "C", text: "비합리적이거나 불명확한 일을 해야 할 때" }
+  ]},
+  { text: "대화할 때 나는...", opts: [
+    { label: "D", text: "핵심만 간결하게 말한다" },
+    { label: "I", text: "표현이 풍부하고 이야기를 즐긴다" },
+    { label: "S", text: "상대방의 말을 잘 들으며 공감한다" },
+    { label: "C", text: "정확한 정보와 근거를 들어 말한다" }
+  ]},
+  { text: "팀에서 내가 자연스럽게 하는 역할은...", opts: [
+    { label: "D", text: "방향을 제시하고 이끈다" },
+    { label: "I", text: "분위기를 살리고 동기부여한다" },
+    { label: "S", text: "묵묵히 맡은 일을 책임지고 완수한다" },
+    { label: "C", text: "오류를 잡고 기준을 세운다" }
+  ]},
+  { text: "칭찬받을 때 가장 기분 좋은 말은...", opts: [
+    { label: "D", text: "\"역시 당신이 해냈군요!\"" },
+    { label: "I", text: "\"당신 덕분에 분위기가 달라졌어요!\"" },
+    { label: "S", text: "\"항상 믿고 의지할 수 있어요\"" },
+    { label: "C", text: "\"이렇게 꼼꼼하게 잘 해주셨네요\"" }
+  ]},
+  { text: "나는 주로 어떤 방식으로 배우나요?", opts: [
+    { label: "D", text: "직접 해보면서 빠르게 익힌다" },
+    { label: "I", text: "다른 사람과 토론하며 배운다" },
+    { label: "S", text: "단계별로 천천히 체계적으로 배운다" },
+    { label: "C", text: "혼자 자료를 읽고 깊이 이해한다" }
+  ]},
+  { text: "내가 싫어하는 상황은...", opts: [
+    { label: "D", text: "불필요한 절차와 느린 진행" },
+    { label: "I", text: "딱딱하고 분위기 없는 환경" },
+    { label: "S", text: "갑작스러운 변화와 불안정" },
+    { label: "C", text: "기준이 불명확하거나 질 낮은 결과물" }
+  ]},
+  { text: "좋은 리더란 어떤 사람이라고 생각하나요?", opts: [
+    { label: "D", text: "강한 추진력과 결단력으로 이끄는 사람" },
+    { label: "I", text: "사람들에게 영감과 에너지를 주는 사람" },
+    { label: "S", text: "팀원을 배려하고 신뢰를 쌓는 사람" },
+    { label: "C", text: "명확한 기준과 전문성으로 이끄는 사람" }
+  ]},
+  { text: "나는 변화에 대해...", opts: [
+    { label: "D", text: "기회로 보고 적극적으로 수용한다" },
+    { label: "I", text: "새로운 경험이라 설레고 반긴다" },
+    { label: "S", text: "신중하게 적응하려 노력한다" },
+    { label: "C", text: "충분히 검토한 후 받아들인다" }
+  ]},
+  { text: "친구나 동료를 돕는 방식은...", opts: [
+    { label: "D", text: "해결책을 찾아 직접 나서서 돕는다" },
+    { label: "I", text: "격려와 응원으로 기운을 북돋운다" },
+    { label: "S", text: "꾸준히 곁에서 묵묵히 지지한다" },
+    { label: "C", text: "정보와 자료를 찾아 실질적으로 돕는다" }
+  ]},
+  { text: "실수했을 때 나는...", opts: [
+    { label: "D", text: "빠르게 수습하고 다음으로 넘어간다" },
+    { label: "I", text: "솔직하게 털어놓고 분위기를 회복한다" },
+    { label: "S", text: "조용히 반성하고 관계를 회복하려 한다" },
+    { label: "C", text: "왜 그랬는지 분석하고 재발을 방지한다" }
+  ]},
+  { text: "나에게 이상적인 하루는...", opts: [
+    { label: "D", text: "목표를 달성하고 성취감을 느끼는 날" },
+    { label: "I", text: "사람들과 활기차게 교류하는 날" },
+    { label: "S", text: "평화롭고 안정적으로 흘러가는 날" },
+    { label: "C", text: "계획한 일을 완벽하게 마무리하는 날" }
+  ]},
+  { text: "나는 규칙에 대해...", opts: [
+    { label: "D", text: "효율적이지 않으면 바꿔야 한다고 생각한다" },
+    { label: "I", text: "사람들이 공감해야 의미가 있다고 생각한다" },
+    { label: "S", text: "안정을 위해 지키는 것이 중요하다고 생각한다" },
+    { label: "C", text: "명확한 이유가 있어야 따른다고 생각한다" }
+  ]},
+  { text: "내가 가장 자신 있는 것은...", opts: [
+    { label: "D", text: "어떤 상황에서도 결론을 내리는 것" },
+    { label: "I", text: "사람들과 쉽게 친해지는 것" },
+    { label: "S", text: "끝까지 책임지고 완수하는 것" },
+    { label: "C", text: "정확하고 체계적으로 처리하는 것" }
+  ]}
+];
+
+const discInfo = {
+  D: {
+    name: "주도형 (D)", full: "Dominance — 도전하고 이끄는 사람",
+    color: "#E24B4A", bg: "#FCEBEB",
+    keywords: ["결단력", "추진력", "독립적", "목표 지향", "직접적"],
+    desc: "명확한 목표를 향해 빠르게 행동하는 성향을 가지고 있어요. 도전을 즐기고, 어떤 상황에서도 결론을 내리는 힘이 있어요. 리더십이 자연스럽게 발휘되며, 결과를 중시해요.",
+    strength: "강한 추진력과 결단력으로 목표를 달성하는 능력이 탁월해요. 어려운 상황에서도 방향을 잃지 않고 팀을 이끌 수 있어요.",
+    growth: "때로는 속도를 늦추고 다른 사람의 감정과 의견에 귀 기울이는 연습이 도움이 돼요."
+  },
+  I: {
+    name: "사교형 (I)", full: "Influence — 연결하고 영감을 주는 사람",
+    color: "#BA7517", bg: "#FAEEDA",
+    keywords: ["열정적", "사교적", "낙관적", "창의적", "영향력"],
+    desc: "사람들과의 관계에서 에너지를 얻고, 주변에 긍정적인 영향을 미치는 성향이에요. 표현력이 풍부하고 분위기를 살리는 능력이 뛰어나요. 협력과 소통을 자연스럽게 이끌어요.",
+    strength: "사람들에게 동기부여를 주고 팀의 분위기를 만들어가는 데 탁월한 능력을 가지고 있어요. 관계 형성이 자연스러워요.",
+    growth: "중요한 일에서 세부사항을 놓치지 않도록 꼼꼼함을 키우고, 마무리까지 집중하는 습관이 도움이 돼요."
+  },
+  S: {
+    name: "안정형 (S)", full: "Steadiness — 신뢰하고 지지하는 사람",
+    color: "#0F6E56", bg: "#E1F5EE",
+    keywords: ["신뢰감", "인내심", "충성스러움", "협력적", "배려심"],
+    desc: "안정적이고 일관된 방식으로 주변을 지지하는 성향이에요. 깊은 신뢰를 바탕으로 관계를 쌓으며, 묵묵히 책임을 다하는 힘이 있어요. 공동체의 든든한 기반이 되는 사람이에요.",
+    strength: "변함없는 신뢰와 따뜻한 배려로 주변 사람들에게 안정감을 줘요. 오래 지속되는 깊은 관계를 만들어가요.",
+    growth: "변화하는 상황에 유연하게 대처하고, 자신의 의견과 필요를 적극적으로 표현하는 연습이 성장에 도움이 돼요."
+  },
+  C: {
+    name: "신중형 (C)", full: "Conscientiousness — 분석하고 완성하는 사람",
+    color: "#185FA5", bg: "#E6F1FB",
+    keywords: ["분석적", "꼼꼼함", "체계적", "정확성", "완벽주의"],
+    desc: "높은 기준을 가지고 정확하고 체계적으로 일하는 성향이에요. 근거 있는 판단을 중시하며, 질 높은 결과물을 만들어내는 능력이 탁월해요. 깊이 있는 전문성을 발휘해요.",
+    strength: "철저한 분석과 꼼꼼한 실행으로 높은 수준의 결과를 만들어내요. 복잡한 문제를 체계적으로 해결하는 능력이 뛰어나요.",
+    growth: "완벽함을 추구하다 결정이 늦어질 때가 있어요. 때로는 '충분히 좋은 것'에서 멈추고 앞으로 나아가는 용기도 필요해요."
+  }
+};
+
+let answers = {};
+let current = 0;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const shuffledOpts = questions.map(q => ({ ...q, opts: shuffle(q.opts) }));
+
+function renderQ() {
+  const q = shuffledOpts[current];
+  const total = questions.length;
+  document.getElementById('progress').style.width = ((current / total) * 100) + '%';
+  document.getElementById('progress-label').textContent = (current + 1) + ' / ' + total;
+  document.getElementById('warn-msg').textContent = '';
+
+  let html = `<div class="question-card" id="qcard">
+    <div class="question-num">문항 ${current + 1}</div>
+    <div class="question-text">${q.text}</div>
+    <div class="options">`;
+
+  q.opts.forEach(opt => {
+    const sel = answers[current] === opt.label ? 'selected' : '';
+    html += `<button class="option-btn ${sel}" onclick="selectOpt('${opt.label}')">${opt.text}</button>`;
+  });
+
+  html += `</div></div>`;
+  document.getElementById('question-area').innerHTML = html;
+  document.getElementById('prev-btn').disabled = current === 0;
+  document.getElementById('next-btn').textContent = current === total - 1 ? '결과 보기' : '다음';
+}
+
+function selectOpt(label) {
+  answers[current] = label;
+  document.getElementById('warn-msg').textContent = '';
+  renderQ();
+}
+
+function nextQ() {
+  if (!answers[current]) {
+    document.getElementById('warn-msg').textContent = '답변을 선택해주세요.';
+    const card = document.getElementById('qcard');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    return;
+  }
+  if (current < questions.length - 1) {
+    current++;
+    renderQ();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } else {
+    showResult();
+  }
+}
+
+function prevQ() {
+  if (current > 0) { current--; renderQ(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+}
+
+function showResult() {
+  const scores = { D: 0, I: 0, S: 0, C: 0 };
+  Object.values(answers).forEach(v => scores[v]++);
+  const max = Math.max(...Object.values(scores));
+  const top = Object.keys(scores).find(k => scores[k] === max);
+  const info = discInfo[top];
+
+  document.getElementById('quiz-section').style.display = 'none';
+  const res = document.getElementById('result-section');
+  res.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  const badge = document.getElementById('res-badge');
+  badge.style.background = info.bg;
+  badge.style.color = info.color;
+  badge.textContent = top;
+
+  document.getElementById('res-title').textContent = info.name;
+  const sub = document.getElementById('res-sub');
+  sub.textContent = info.full;
+  sub.style.color = info.color;
+
+  let scoreHtml = '';
+  ['D','I','S','C'].forEach(k => {
+    const pct = Math.round((scores[k] / questions.length) * 100);
+    const inf = discInfo[k];
+    scoreHtml += `<div class="score-card">
+      <div class="score-letter" style="color:${inf.color}">${k}</div>
+      <div class="score-bar-wrap"><div class="score-bar" style="width:${pct}%;background:${inf.color}"></div></div>
+      <div class="score-num">${scores[k]}점</div>
+    </div>`;
+  });
+  document.getElementById('score-grid').innerHTML = scoreHtml;
+
+  document.getElementById('res-content').innerHTML = `
+    <div class="section-card">
+      <div class="section-title">나는 어떤 사람인가요</div>
+      <div class="section-content">${info.desc}
+        <div class="tag-wrap">${info.keywords.map(k => `<span class="tag">${k}</span>`).join('')}</div>
+      </div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">나의 강점</div>
+      <div class="section-content">${info.strength}</div>
+    </div>
+    <div class="section-card">
+      <div class="section-title">성장 포인트</div>
+      <div class="section-content">${info.growth}</div>
+    </div>`;
+}
+
+function restart() {
+  answers = {};
+  current = 0;
+  document.getElementById('result-section').style.display = 'none';
+  document.getElementById('quiz-section').style.display = 'block';
+  renderQ();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+renderQ();
+</script>
+</body>
+</html>
